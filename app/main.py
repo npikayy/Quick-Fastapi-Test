@@ -5,7 +5,7 @@ import os
 
 from db.database import user_collection
 from routers.auth.auth import router as AuthRouter
-from routers.books.books import router as BookRouter
+from routers.books.books_route import router as BookRouter
 
 app = FastAPI(title="FastAPI MongoDB Auth API")
 

@@ -13,6 +13,7 @@ class BookSchema(BaseModel):
     description: Optional[str] = None
     published_year: int = Field(...)
     book_type: BookType = Field(...)
+    image_url: Optional[str] = None
 
     class Config:
         schema_extra = {
@@ -31,6 +32,7 @@ class UpdateBookModel(BaseModel):
     description: Optional[str] = None
     published_year: Optional[int] = None
     book_type: Optional[BookType] = None
+    image_url: Optional[str] = None
 
     class Config:
         schema_extra = {
