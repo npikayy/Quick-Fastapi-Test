@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý kho sách - FastAPI MongoDB</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #1e2937;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text-main);
+            min-height: 100vh;
+            padding: 2rem;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2.5rem;
+            background: var(--card-bg);
+            padding: 1rem 1.5rem;
+            border-radius: 1rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            border: 1px solid var(--border);
+        }
+
+        .navbar h1 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn {
+            padding: 0.625rem 1.25rem;
+            border-radius: 0.75rem;
+            font-size: 0.875rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid transparent;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-dark); transform: translateY(-1px); }
+
+        .btn-outline { background: transparent; border-color: var(--border); color: var(--text-main); }
+        .btn-outline:hover { background: #f1f5f9; border-color: var(--secondary); }
+
+        .btn-danger { color: var(--danger); border-color: #fee2e2; }
+        .btn-danger:hover { background: #fef2f2; border-color: var(--danger); }
+
+        .btn-warning { color: var(--warning); border-color: #fef3c7; }
+        .btn-warning:hover { background: #fffbeb; border-color: var(--warning); }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 2rem;
+        }
+
+        @media (max-width: 900px) {
+            .grid { grid-template-columns: 1fr; }
+        }
+
+        .card {
+            background: var(--card-bg);
+            padding: 1.5rem;
+            border-radius: 1.25rem;
+            border: 1px solid var(--border);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        }
+
+        .card-title {
+            font-size: 1.125rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            color: var(--text-main);
+        }
+
+        .form-group { margin-bottom: 1rem; }
+        label { display: block; font-size: 0.875rem; font-weight: 500; margin-bottom: 0.4rem; }
+        input, select, textarea {
+            width: 100%;
+            padding: 0.625rem 0.875rem;
+            border: 1px solid var(--border);
+            border-radius: 0.75rem;
+            font-size: 0.875rem;
+            outline: none;
+            transition: all 0.2s;
+            background: #fcfcfd;
+        }
+        input:focus, select:focus, textarea:focus {
+            border-color: var(--primary);
+            background: #fff;
+            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
+        }
+
+        .table-container { overflow-x: auto; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th {
+            text-align: left;
+            padding: 1rem;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border);
+        }
+        td {
+            padding: 1rem;
+            font-size: 0.875rem;
+            border-bottom: 1px solid var(--border);
+        }
+        tr:last-child td { border-bottom: none; }
+        tr:hover { background: #f8fafc; }
+
+        .badge {
+            padding: 0.25rem 0.625rem;
+            border-radius: 2rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .badge-physical { background: #dbeafe; color: #1e40af; }
+        .badge-ebook { background: #d1fae5; color: #065f46; }
+        .badge-audiobook { background: #fef3c7; color: #92400e; }
+
+        .message {
+            position: fixed;
+            top: 2rem;
+            right: 2rem;
+            padding: 1rem 1.5rem;
+            border-radius: 0.75rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            display: none;
+            animation: slideInRight 0.3s ease-out;
+            z-index: 1000;
+        }
+        @keyframes slideInRight { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+        .message.error { background: #fee2e2; color: var(--danger); border-left: 4px solid var(--danger); display: block; }
+        .message.success { background: #dcfce7; color: var(--success); border-left: 4px solid var(--success); display: block; }
+
+        .actions { display: flex; gap: 0.5rem; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <nav class="navbar">
+            <h1>📚 Kho Sách Của Bạn</h1>
+            <div class="actions">
+                <a href="/" class="btn btn-outline">Hồ sơ</a>
+                <button onclick="logout()" class="btn btn-outline btn-danger">Đăng xuất</button>
+            </div>
+        </nav>
+
+        <div id="message" class="message"></div>
+
+        <div class="grid">
+            <!-- Form Section -->
+            <div class="card">
+                <h2 class="card-title" id="form-title">Thêm sách mới</h2>
+                <form id="book-form">
+                    <input type="hidden" id="book-id">
+                    <div class="form-group">
+                        <label for="title">Tên sách</label>
+                        <input type="text" id="title" placeholder="Nhập tên sách..." required>
+                    </div>
+                    <div class="form-group">
+                        <label for="author">Tác giả</label>
+                        <input type="text" id="author" placeholder="Tên tác giả..." required>
+                    </div>
+                    <div class="form-group">
+                        <label for="published_year">Năm xuất bản</label>
+                        <input type="number" id="published_year" placeholder="VD: 2024" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="book_type">Loại sách</label>
+                        <select id="book_type" required>
+                            <option value="physical">Sách giấy (Physical)</option>
+                            <option value="ebook">E-book</option>
+                            <option value="audiobook">Audiobook</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="description">Mô tả ngắn</label>
+                        <textarea id="description" rows="3" placeholder="Thông tin thêm..."></textarea>
+                    </div>
+                    <div style="display: flex; gap: 0.75rem; margin-top: 1.5rem;">
+                        <button type="submit" class="btn btn-primary" id="submit-btn" style="flex: 1;">Lưu sách</button>
+                        <button type="button" class="btn btn-outline" id="cancel-btn" style="display: none;">Hủy</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- List Section -->
+            <div class="card">
+                <h2 class="card-title">Danh sách lưu trữ</h2>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Thông tin sách</th>
+                                <th>Năm XB</th>
+                                <th>Phân loại</th>
+                                <th>Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody id="books-list">
+                            <!-- Populated via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = '/api/books';
+        const form = document.getElementById('book-form');
+        const booksList = document.getElementById('books-list');
+        const messageBox = document.getElementById('message');
+        const submitBtn = document.getElementById('submit-btn');
+        const cancelBtn = document.getElementById('cancel-btn');
+        const formTitle = document.getElementById('form-title');
+
+        window.addEventListener('load', () => {
+            if (!localStorage.getItem('token')) {
+                window.location.href = '/';
+            } else {
+                fetchBooks();
+            }
+        });
+
+        function logout() {
+            localStorage.removeItem('token');
+            window.location.href = '/';
+        }
+
+        function showMessage(msg, isError = false) {
+            messageBox.innerText = msg;
+            messageBox.className = `message ${isError ? 'error' : 'success'}`;
+            messageBox.style.display = 'block';
+            setTimeout(() => { messageBox.style.display = 'none'; }, 3000);
+        }
+
+        async function fetchBooks() {
+            try {
+                const response = await fetch(API_URL);
+                const result = await response.json();
+                renderBooks(result.data);
+            } catch (error) {
+                showMessage('Lỗi tải dữ liệu!', true);
+            }
+        }
+
+        function renderBooks(books) {
+            booksList.innerHTML = '';
+            if (books.length === 0) {
+                booksList.innerHTML = '<tr><td colspan="4" style="text-align: center; color: var(--text-muted); padding: 3rem;">Chưa có dữ liệu sách</td></tr>';
+                return;
+            }
+
+            books.forEach(book => {
+                const tr = document.createElement('tr');
+                const typeMap = { 'physical': 'Sách giấy', 'ebook': 'E-book', 'audiobook': 'Audiobook' };
+                
+                tr.innerHTML = `
+                    <td>
+                        <div style="font-weight: 600; color: var(--text-main);">${book.title}</div>
+                        <div style="font-size: 0.75rem; color: var(--text-muted);">${book.author}</div>
+                    </td>
+                    <td>${book.published_year}</td>
+                    <td><span class="badge badge-${book.book_type}">${typeMap[book.book_type]}</span></td>
+                    <td class="actions">
+                        <button class="btn btn-outline btn-warning" style="padding: 0.4rem;" onclick='editBook(${JSON.stringify(book)})'>Sửa</button>
+                        <button class="btn btn-outline btn-danger" style="padding: 0.4rem;" onclick="deleteBook('${book.id}')">Xóa</button>
+                    </td>
+                `;
+                booksList.appendChild(tr);
+            });
+        }
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('book-id').value;
+            const bookData = {
+                title: document.getElementById('title').value,
+                author: document.getElementById('author').value,
+                published_year: parseInt(document.getElementById('published_year').value),
+                book_type: document.getElementById('book_type').value,
+                description: document.getElementById('description').value
+            };
+
+            const isEditing = id !== '';
+            const url = isEditing ? `${API_URL}/${id}` : `${API_URL}/`;
+            const method = isEditing ? 'PUT' : 'POST';
+
+            try {
+                const response = await fetch(url, {
+                    method: method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(bookData)
+                });
+
+                if (response.ok) {
+                    showMessage(isEditing ? 'Cập nhật thành công!' : 'Thêm sách mới thành công!');
+                    resetForm();
+                    fetchBooks();
+                } else {
+                    const err = await response.json();
+                    showMessage(err.detail || 'Có lỗi xảy ra', true);
+                }
+            } catch (error) {
+                showMessage('Lỗi kết nối server', true);
+            }
+        });
+
+        function editBook(book) {
+            document.getElementById('book-id').value = book.id;
+            document.getElementById('title').value = book.title;
+            document.getElementById('author').value = book.author;
+            document.getElementById('published_year').value = book.published_year;
+            document.getElementById('book_type').value = book.book_type;
+            document.getElementById('description').value = book.description || '';
+            
+            formTitle.innerText = 'Cập nhật sách';
+            submitBtn.innerText = 'Cập nhật';
+            cancelBtn.style.display = 'inline-block';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        cancelBtn.addEventListener('click', resetForm);
+
+        function resetForm() {
+            form.reset();
+            document.getElementById('book-id').value = '';
+            formTitle.innerText = 'Thêm sách mới';
+            submitBtn.innerText = 'Lưu sách';
+            cancelBtn.style.display = 'none';
+        }
+
+        async function deleteBook(id) {
+            if (!confirm('Xác nhận xóa sách này khỏi kho?')) return;
+            try {
+                const response = await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+                if (response.ok) {
+                    showMessage('Đã xóa thành công!');
+                    fetchBooks();
+                } else {
+                    showMessage('Không thể xóa dữ liệu', true);
+                }
+            } catch (error) {
+                showMessage('Lỗi kết nối server', true);
+            }
+        }
+    </script>
+</body>
+</html>

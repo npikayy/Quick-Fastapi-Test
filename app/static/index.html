@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Xác thực - FastAPI MongoDB</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --secondary: #64748b;
+            --success: #10b981;
+            --danger: #ef4444;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #1e2937;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background: radial-gradient(circle at top left, #e0e7ff 0%, #f8fafc 40%);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        .auth-card {
+            background: var(--card-bg);
+            width: 100%;
+            max-width: 420px;
+            padding: 2.5rem;
+            border-radius: 1.5rem;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.05), 0 10px 10px -5px rgba(0, 0, 0, 0.02);
+            border: 1px solid var(--border);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .header h1 {
+            font-size: 1.875rem;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            color: var(--text-muted);
+            font-size: 0.875rem;
+        }
+
+        .tabs {
+            display: flex;
+            background: #f1f5f9;
+            padding: 0.25rem;
+            border-radius: 0.75rem;
+            margin-bottom: 2rem;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 0.625rem;
+            text-align: center;
+            font-size: 0.875rem;
+            font-weight: 600;
+            cursor: pointer;
+            border-radius: 0.5rem;
+            transition: all 0.2s;
+            color: var(--text-muted);
+        }
+
+        .tab.active {
+            background: var(--card-bg);
+            color: var(--primary);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+
+        label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+            color: var(--text-main);
+        }
+
+        input {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 1px solid var(--border);
+            border-radius: 0.75rem;
+            font-size: 0.875rem;
+            outline: none;
+            transition: all 0.2s;
+            background: #fcfcfd;
+        }
+
+        input:focus {
+            border-color: var(--primary);
+            background: #fff;
+            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
+        }
+
+        button.btn-primary {
+            width: 100%;
+            padding: 0.875rem;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 0.75rem;
+            font-weight: 600;
+            font-size: 0.875rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 1rem;
+        }
+
+        button.btn-primary:hover {
+            background: var(--primary-dark);
+            transform: translateY(-1px);
+        }
+
+        button.btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .message {
+            margin-top: 1.25rem;
+            padding: 1rem;
+            border-radius: 0.75rem;
+            font-size: 0.875rem;
+            text-align: center;
+            display: none;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.error {
+            display: block;
+            background: #fef2f2;
+            color: var(--danger);
+            border: 1px solid #fee2e2;
+        }
+
+        .message.success {
+            display: block;
+            background: #f0fdf4;
+            color: var(--success);
+            border: 1px solid #dcfce7;
+        }
+
+        /* Profile Styles */
+        .profile-card {
+            background: var(--card-bg);
+            width: 100%;
+            max-width: 480px;
+            padding: 3rem;
+            border-radius: 2rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            display: none;
+        }
+
+        .avatar-circle {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, var(--primary), #a855f7);
+            color: white;
+            font-size: 2rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            margin: 0 auto 1.5rem;
+        }
+
+        .profile-card h2 {
+            font-size: 1.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .profile-card p.email {
+            color: var(--text-muted);
+            margin-bottom: 2rem;
+        }
+
+        .profile-actions {
+            display: grid;
+            gap: 1rem;
+        }
+
+        .btn-outline {
+            width: 100%;
+            padding: 0.75rem;
+            background: transparent;
+            border: 1px solid var(--border);
+            border-radius: 0.75rem;
+            color: var(--text-main);
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-outline:hover {
+            background: #f8fafc;
+            border-color: var(--secondary);
+        }
+
+        .btn-danger {
+            color: var(--danger);
+            border-color: #fee2e2;
+        }
+
+        .btn-danger:hover {
+            background: #fef2f2;
+            border-color: var(--danger);
+        }
+
+        .loader {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid var(--primary);
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            display: none;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <!-- Auth Section -->
+    <div class="auth-card" id="auth-section">
+        <div class="header">
+            <h1 id="title">Chào mừng</h1>
+            <p id="subtitle">Vui lòng đăng nhập để tiếp tục</p>
+        </div>
+        
+        <div class="tabs">
+            <div class="tab active" id="login-tab" onclick="switchTab('login')">Đăng nhập</div>
+            <div class="tab" id="signup-tab" onclick="switchTab('signup')">Đăng ký</div>
+        </div>
+
+        <form id="auth-form">
+            <div class="form-group" id="username-group" style="display: none;">
+                <label for="username">Tên người dùng</label>
+                <input type="text" id="username" placeholder="Nhập tên của bạn">
+            </div>
+            <div class="form-group">
+                <label for="email">Email</label>
+                <input type="email" id="email" placeholder="name@company.com" required>
+            </div>
+            <div class="form-group">
+                <label for="password">Mật khẩu</label>
+                <input type="password" id="password" placeholder="••••••••" required>
+            </div>
+            <button type="submit" id="submit-btn" class="btn-primary">
+                <span id="btn-text">Đăng nhập</span>
+                <div class="loader" id="btn-loader"></div>
+            </button>
+        </form>
+
+        <div id="message" class="message"></div>
+    </div>
+
+    <!-- Profile Section -->
+    <div class="profile-card" id="profile-section">
+        <div class="avatar-circle" id="user-initials">?</div>
+        <h2 id="profile-name">Người dùng</h2>
+        <p class="email" id="profile-email">email@example.com</p>
+        
+        <div class="profile-actions">
+            <button onclick="window.location.href='/books'" class="btn-primary">Quản lý kho sách</button>
+            <button id="logout-btn" class="btn-outline btn-danger">Đăng xuất</button>
+        </div>
+    </div>
+
+    <script>
+        let currentMode = 'login';
+        const authSection = document.getElementById('auth-section');
+        const profileSection = document.getElementById('profile-section');
+        const authForm = document.getElementById('auth-form');
+        const messageBox = document.getElementById('message');
+        const btnText = document.getElementById('btn-text');
+        const btnLoader = document.getElementById('btn-loader');
+        const submitBtn = document.getElementById('submit-btn');
+
+        function switchTab(mode) {
+            currentMode = mode;
+            const usernameGroup = document.getElementById('username-group');
+            const title = document.getElementById('title');
+            const subtitle = document.getElementById('subtitle');
+            const loginTab = document.getElementById('login-tab');
+            const signupTab = document.getElementById('signup-tab');
+
+            if (mode === 'login') {
+                loginTab.classList.add('active');
+                signupTab.classList.remove('active');
+                usernameGroup.style.display = 'none';
+                btnText.innerText = 'Đăng nhập';
+                title.innerText = 'Chào mừng';
+                subtitle.innerText = 'Vui lòng đăng nhập để tiếp tục';
+            } else {
+                signupTab.classList.add('active');
+                loginTab.classList.remove('active');
+                usernameGroup.style.display = 'block';
+                btnText.innerText = 'Tạo tài khoản';
+                title.innerText = 'Đăng ký';
+                subtitle.innerText = 'Tham gia cùng chúng tôi ngay hôm nay';
+            }
+            messageBox.style.display = 'none';
+        }
+
+        function setLoading(isLoading) {
+            submitBtn.disabled = isLoading;
+            btnText.style.display = isLoading ? 'none' : 'inline';
+            btnLoader.style.display = isLoading ? 'block' : 'none';
+        }
+
+        function showMessage(msg, isError = false) {
+            messageBox.innerText = msg;
+            messageBox.className = `message ${isError ? 'error' : 'success'}`;
+            messageBox.style.display = 'block';
+        }
+
+        async function fetchUserProfile() {
+            const token = localStorage.getItem('token');
+            if (!token) return;
+
+            try {
+                const response = await fetch('/user/me', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const result = await response.json();
+
+                if (response.ok) {
+                    const user = result.data[0];
+                    authSection.style.display = 'none';
+                    profileSection.style.display = 'block';
+                    document.getElementById('profile-name').innerText = user.username;
+                    document.getElementById('profile-email').innerText = user.email;
+                    document.getElementById('user-initials').innerText = user.username.charAt(0).toUpperCase();
+                } else {
+                    localStorage.removeItem('token');
+                    authSection.style.display = 'block';
+                    profileSection.style.display = 'none';
+                }
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+
+        authForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            setLoading(true);
+            messageBox.style.display = 'none';
+
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const username = document.getElementById('username').value;
+
+            const url = currentMode === 'login' ? '/user/login' : '/user/signup';
+            const body = currentMode === 'login' ? { email, password } : { username, email, password };
+
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body)
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    if (currentMode === 'login') {
+                        localStorage.setItem('token', result.data[0].access_token);
+                        await fetchUserProfile();
+                    } else {
+                        showMessage('Đăng ký thành công! Hãy đăng nhập.', false);
+                        switchTab('login');
+                        authForm.reset();
+                    }
+                } else {
+                    showMessage(result.detail || 'Có lỗi xảy ra!', true);
+                }
+            } catch (error) {
+                showMessage('Lỗi kết nối đến máy chủ!', true);
+            } finally {
+                setLoading(false);
+            }
+        });
+
+        document.getElementById('logout-btn').addEventListener('click', () => {
+            localStorage.removeItem('token');
+            authSection.style.display = 'block';
+            profileSection.style.display = 'none';
+            switchTab('login');
+        });
+
+        window.addEventListener('load', fetchUserProfile);
+    </script>
+</body>
+</html>
