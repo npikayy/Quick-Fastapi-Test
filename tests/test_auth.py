@@ -43,7 +43,7 @@ async def test_login_success(client, mock_db_collections):
     mock_user_col, _ = mock_db_collections
     
     # We need to provide a hashed password that matches "password123"
-    from routers.auth.services import get_password_hash
+    from modules.user.service import get_password_hash
     hashed_password = get_password_hash("password123")
     
     mock_user_col.find_one.return_value = {
@@ -80,7 +80,7 @@ async def test_get_me_success(client, mock_db_collections):
     mock_user_col, _ = mock_db_collections
     
     # First, get a token
-    from routers.auth.services import create_access_token
+    from modules.user.service import create_access_token
     token = create_access_token(data={"sub": "test@example.com"})
     
     mock_user_col.find_one.return_value = {

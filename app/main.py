@@ -3,9 +3,11 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 import os
 
-from db.database import user_collection
-from routers.auth.auth import router as AuthRouter
-from routers.books.books_route import router as BookRouter
+from core.database import user_collection
+from modules.user.user import router as UserRouter
+from modules.books.book import router as BookRouter
+
+
 
 app = FastAPI(title="FastAPI MongoDB Auth API")
 
@@ -15,7 +17,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 app.mount("/static", StaticFiles(directory=os.path.join(BASE_DIR, "static")), name="static")
 
 # Include các routers
-app.include_router(AuthRouter, prefix="/user")
+app.include_router(UserRouter, prefix="/user")
 app.include_router(BookRouter, prefix="/api/books", tags=["books"])
 
 @app.get("/")

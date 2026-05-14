@@ -159,6 +159,7 @@
             display: flex;
             gap: 1rem;
             margin-bottom: 2rem;
+            align-items: center;
         }
 
         .search-bar input {
@@ -175,10 +176,36 @@
             border-color: var(--primary);
         }
 
+        .view-switcher .action-btn.active {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 4px 10px var(--primary-glow);
+        }
+
         .book-list {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
             gap: 1.5rem;
+            transition: 0.3s;
+        }
+
+        /* Grid View (4x4) */
+        .book-list.grid-view {
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        }
+
+        @media (min-width: 1400px) {
+            .book-list.grid-view {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+
+        /* List View */
+        .book-list.list-view {
+            grid-template-columns: 1fr;
+        }
+
+        .book-list.list-view .book-item {
+            height: 120px;
         }
 
         .book-item {
@@ -188,16 +215,45 @@
             border-radius: 1.5rem;
             display: flex;
             gap: 1.25rem;
-            transition: 0.3s;
+            transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
             position: relative;
             height: 160px;
             align-items: center;
             overflow: hidden;
+            cursor: default;
         }
 
         .book-item:hover {
             border-color: var(--primary);
-            background: rgba(255, 255, 255, 0.03);
+            background: rgba(99, 102, 241, 0.05);
+            transform: translateY(-5px) scale(1.02);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.5), 
+                        0 0 20px var(--primary-glow);
+            z-index: 10;
+        }
+
+        /* Hiệu ứng tia sáng chạy qua khi hover */
+        .book-item::after {
+            content: "";
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(
+                45deg,
+                transparent,
+                rgba(255, 255, 255, 0.03),
+                transparent
+            );
+            transform: rotate(45deg);
+            transition: 0.6s;
+            pointer-events: none;
+        }
+
+        .book-item:hover::after {
+            left: 100%;
+            top: 100%;
         }
 
         .book-img-box {
@@ -207,12 +263,24 @@
             border-radius: 0.75rem;
             overflow: hidden;
             background: var(--glass);
+            transition: 0.4s;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .book-item:hover .book-img-box {
+            transform: scale(1.1) rotate(-3deg);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.4);
         }
 
         .book-img {
             width: 100%;
             height: 100%;
             object-fit: cover;
+            transition: 0.5s;
+        }
+
+        .book-item:hover .book-img {
+            filter: brightness(1.1);
         }
 
         .book-info {
@@ -437,6 +505,11 @@
                         <option value="ebook">E-book</option>
                         <option value="audiobook">Audiobook</option>
                     </select>
+                    <!-- View Switcher -->
+                    <div class="view-switcher" style="display: flex; gap: 0.25rem; background: var(--glass); padding: 0.35rem; border-radius: 1rem; border: 1px solid var(--glass-border);">
+                        <div id="grid-view-btn" class="action-btn active" title="Lưới 4x4" onclick="setViewMode('grid')"><i data-lucide="layout-grid"></i></div>
+                        <div id="list-view-btn" class="action-btn" title="Danh sách" onclick="setViewMode('list')"><i data-lucide="list"></i></div>
+                    </div>
                 </div>
 
                 <!-- Library Bulk Actions Bar -->
@@ -454,7 +527,19 @@
                     <div class="spinner"></div>
                     <p style="color: var(--text-muted); font-size: 0.9rem;">Đang tải kho sách...</p>
                 </div>
-                <div class="book-list" id="books-list"></div>
+                <div class="book-list grid-view" id="books-list"></div>
+                
+                <!-- Pagination -->
+                <div id="pagination-container" style="display: none; justify-content: center; align-items: center; gap: 1.5rem; margin-top: 3rem; padding-bottom: 2rem;">
+                    <button id="prev-page" class="btn-outline" onclick="changePage(-1)" style="width: 45px; height: 45px; display: flex; align-items: center; justify-content: center; padding: 0; border-radius: 50%;">
+                        <i data-lucide="chevron-left"></i>
+                    </button>
+                    <span id="page-info" style="font-weight: 600; font-size: 0.9rem; color: var(--text-muted); background: var(--glass); padding: 0.5rem 1.25rem; border-radius: 2rem; border: 1px solid var(--glass-border);">Trang 1 / 1</span>
+                    <button id="next-page" class="btn-outline" onclick="changePage(1)" style="width: 45px; height: 45px; display: flex; align-items: center; justify-content: center; padding: 0; border-radius: 50%;">
+                        <i data-lucide="chevron-right"></i>
+                    </button>
+                </div>
+
                 <div id="no-data" style="text-align: center; padding: 5rem; color: var(--text-muted); display: none;">
                     <i data-lucide="inbox" style="width: 48px; height: 48px; margin-bottom: 1rem; opacity: 0.5;"></i>
                     <p>Kho sách hiện đang trống</p>
@@ -507,9 +592,14 @@
             <!-- TAB 3: GOOGLE SEARCH -->
             <section id="tab-google" class="tab-content">
                 <div class="glass-panel" style="margin-bottom: 1.5rem;">
-                    <div style="display: flex; gap: 1rem;">
+                    <div style="display: flex; gap: 1rem; align-items: center;">
                         <input type="text" id="import-query" placeholder="Tìm trên Google Books...">
                         <button onclick="searchFromGoogle()" class="btn-primary" style="width: 150px;">Tìm kiếm</button>
+                        <!-- View Switcher -->
+                        <div class="view-switcher" style="display: flex; gap: 0.25rem; background: rgba(0,0,0,0.2); padding: 0.35rem; border-radius: 1rem; border: 1px solid var(--glass-border);">
+                            <div id="google-grid-btn" class="action-btn active" title="Lưới 4x4" onclick="setGoogleViewMode('grid')"><i data-lucide="layout-grid"></i></div>
+                            <div id="google-list-btn" class="action-btn" title="Danh sách" onclick="setGoogleViewMode('list')"><i data-lucide="list"></i></div>
+                        </div>
                     </div>
                 </div>
 
@@ -529,7 +619,18 @@
                     <div class="spinner"></div>
                     <p style="color: var(--text-muted); font-size: 0.9rem;">Đang kết nối tới Google Books...</p>
                 </div>
-                <div id="google-results" class="book-list"></div>
+                <div id="google-results" class="book-list grid-view"></div>
+
+                <!-- Google Pagination -->
+                <div id="google-pagination" style="display: none; justify-content: center; align-items: center; gap: 1.5rem; margin-top: 3rem; padding-bottom: 2rem;">
+                    <button id="google-prev" class="btn-outline" onclick="changeGooglePage(-1)" style="width: 45px; height: 45px; display: flex; align-items: center; justify-content: center; padding: 0; border-radius: 50%;">
+                        <i data-lucide="chevron-left"></i>
+                    </button>
+                    <span id="google-page-info" style="font-weight: 600; font-size: 0.9rem; color: var(--text-muted); background: var(--glass); padding: 0.5rem 1.25rem; border-radius: 2rem; border: 1px solid var(--glass-border);">Trang 1 / 1</span>
+                    <button id="google-next" class="btn-outline" onclick="changeGooglePage(1)" style="width: 45px; height: 45px; display: flex; align-items: center; justify-content: center; padding: 0; border-radius: 50%;">
+                        <i data-lucide="chevron-right"></i>
+                    </button>
+                </div>
             </section>
         </main>
     </div>
@@ -548,6 +649,12 @@
         let libraryBooks = [];
         let selectedIndices = new Set();
         let librarySelectedIds = new Set();
+        let currentPage = 1;
+        const itemsPerPage = 16;
+        let viewMode = 'grid'; // 'grid' or 'list'
+        
+        let googleCurrentPage = 1;
+        let googleViewMode = 'grid';
 
         window.addEventListener('load', () => {
             lucide.createIcons();
@@ -564,7 +671,47 @@
             if (tabId === 'library') {
                 librarySelectedIds.clear();
                 updateLibraryBulkUI();
+                currentPage = 1;
                 fetchBooks();
+            }
+        }
+
+        function setViewMode(mode) {
+            viewMode = mode;
+            document.getElementById('grid-view-btn').classList.toggle('active', mode === 'grid');
+            document.getElementById('list-view-btn').classList.toggle('active', mode === 'list');
+            const list = document.getElementById('books-list');
+            list.className = `book-list ${mode}-view`;
+            renderBooks(libraryBooks);
+        }
+
+        function changePage(delta) {
+            const totalPages = Math.ceil(libraryBooks.length / itemsPerPage);
+            const newPage = currentPage + delta;
+            if (newPage >= 1 && newPage <= totalPages) {
+                currentPage = newPage;
+                renderBooks(libraryBooks);
+                document.querySelector('.main-content').scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        // --- Google Logic Enhancement ---
+        function setGoogleViewMode(mode) {
+            googleViewMode = mode;
+            document.getElementById('google-grid-btn').classList.toggle('active', mode === 'grid');
+            document.getElementById('google-list-btn').classList.toggle('active', mode === 'list');
+            const container = document.getElementById('google-results');
+            container.className = `book-list ${mode}-view`;
+            renderGoogleResults(googleSearchResults);
+        }
+
+        function changeGooglePage(delta) {
+            const totalPages = Math.ceil(googleSearchResults.length / itemsPerPage);
+            const newPage = googleCurrentPage + delta;
+            if (newPage >= 1 && newPage <= totalPages) {
+                googleCurrentPage = newPage;
+                renderGoogleResults(googleSearchResults);
+                document.querySelector('.main-content').scrollTo({ top: 0, behavior: 'smooth' });
             }
         }
 
@@ -588,7 +735,7 @@
             const bar = document.getElementById('library-bulk-bar');
             const countEl = document.getElementById('lib-selected-count');
             const selectAllEl = document.getElementById('lib-select-all-check');
-            
+
             if (librarySelectedIds.size > 0) bar.style.display = 'flex';
             else bar.style.display = 'none';
 
@@ -697,9 +844,36 @@
         function renderBooks(books) {
             const list = document.getElementById('books-list');
             const noData = document.getElementById('no-data');
+            const paginator = document.getElementById('pagination-container');
             list.innerHTML = '';
-            if (!books || books.length === 0) { noData.style.display = 'block'; lucide.createIcons(); return; }
-            books.forEach(b => {
+            
+            if (!books || books.length === 0) { 
+                noData.style.display = 'block'; 
+                if (paginator) paginator.style.display = 'none';
+                lucide.createIcons(); 
+                return; 
+            }
+            
+            noData.style.display = 'none';
+            const totalPages = Math.ceil(books.length / itemsPerPage) || 1;
+            if (currentPage > totalPages) currentPage = totalPages;
+            
+            const start = (currentPage - 1) * itemsPerPage;
+            const end = start + itemsPerPage;
+            const pagedBooks = books.slice(start, end);
+            
+            if (paginator) {
+                paginator.style.display = totalPages > 1 ? 'flex' : 'none';
+                document.getElementById('page-info').innerText = `Trang ${currentPage} / ${totalPages}`;
+                const prevBtn = document.getElementById('prev-page');
+                const nextBtn = document.getElementById('next-page');
+                prevBtn.disabled = currentPage === 1;
+                nextBtn.disabled = currentPage === totalPages;
+                prevBtn.style.opacity = currentPage === 1 ? '0.5' : '1';
+                nextBtn.style.opacity = currentPage === totalPages ? '0.5' : '1';
+            }
+
+            pagedBooks.forEach(b => {
                 const item = document.createElement('div');
                 item.className = 'book-item';
                 item.innerHTML = `
@@ -713,8 +887,8 @@
                         <span class="badge">${b.book_type}</span>
                     </div>
                     <div class="actions-pill">
-                        <div class="action-btn" onclick='viewDetails(${JSON.stringify(b)})'><i data-lucide="eye"></i></div>
-                        <div class="action-btn" onclick='editBook(${JSON.stringify(b)})'><i data-lucide="edit-3"></i></div>
+                        <div class="action-btn" onclick="viewDetails('${b.id}')"><i data-lucide="eye"></i></div>
+                        <div class="action-btn" onclick="editBook('${b.id}')"><i data-lucide="edit-3"></i></div>
                         <div class="action-btn btn-delete" onclick="deleteBook('${b.id}')"><i data-lucide="trash-2"></i></div>
                     </div>
                 `;
@@ -729,8 +903,12 @@
             const loader = document.getElementById('google-loader');
             const results = document.getElementById('google-results');
             const bulkBar = document.getElementById('bulk-bar');
-            loader.style.display = 'flex'; results.innerHTML = ''; bulkBar.style.display = 'none';
+            const paginator = document.getElementById('google-pagination');
+            
+            loader.style.display = 'flex'; results.innerHTML = ''; bulkBar.style.display = 'none'; 
+            if(paginator) paginator.style.display = 'none';
             selectedIndices.clear();
+            googleCurrentPage = 1;
 
             try {
                 const r = await fetch(`${API_URL}/google-search?q=${encodeURIComponent(q)}`);
@@ -740,31 +918,59 @@
                     renderGoogleResults(res.data);
                     if (res.data.length > 0) bulkBar.style.display = 'flex';
                 }
-            } catch (e) { showToast('Lỗi kết nối'); }
+            } catch (e) { console.log(e); showToast('Lỗi kết nối'); }
             finally { loader.style.display = 'none'; updateBulkUI(); }
         }
 
         function renderGoogleResults(results) {
             const container = document.getElementById('google-results');
+            const paginator = document.getElementById('google-pagination');
             container.innerHTML = '';
-            results.forEach((b, index) => {
+            
+            if (!results || results.length === 0) {
+                if(paginator) paginator.style.display = 'none';
+                return;
+            }
+
+            const totalPages = Math.ceil(results.length / itemsPerPage) || 1;
+            if (googleCurrentPage > totalPages) googleCurrentPage = totalPages;
+
+            const start = (googleCurrentPage - 1) * itemsPerPage;
+            const end = start + itemsPerPage;
+            const pagedResults = results.slice(start, end);
+
+            if(paginator) {
+                paginator.style.display = totalPages > 1 ? 'flex' : 'none';
+                document.getElementById('google-page-info').innerText = `Trang ${googleCurrentPage} / ${totalPages}`;
+                const prev = document.getElementById('google-prev');
+                const next = document.getElementById('google-next');
+                prev.disabled = googleCurrentPage === 1;
+                next.disabled = googleCurrentPage === totalPages;
+                prev.style.opacity = googleCurrentPage === 1 ? '0.5' : '1';
+                next.style.opacity = googleCurrentPage === totalPages ? '0.5' : '1';
+            }
+
+            pagedResults.forEach((b, localIndex) => {
+                const globalIndex = start + localIndex;
                 const item = document.createElement('div');
                 item.className = 'book-item';
-                item.style.background = 'rgba(255,255,255,0.02)';
+                if (googleViewMode === 'list') item.style.height = '120px';
+                
                 item.innerHTML = `
                     <div style="position: absolute; top: 10px; left: 10px; z-index: 10;">
-                        <div class="check-box item-check" onclick="toggleSelect(${index})"></div>
+                        <div class="check-box item-check" onclick="toggleSelect(${globalIndex})"></div>
                     </div>
                     <div class="book-img-box"><img src="${b.image_url || 'https://via.placeholder.com/85x120'}" class="book-img"></div>
                     <div class="book-info">
                         <h3>${b.title}</h3>
                         <p>${b.author}</p>
-                        <button onclick="importSingle(${index}, this)" class="btn-primary" style="padding: 0.4rem 1rem; font-size: 0.7rem; margin-top: 0.5rem; width: auto;">Nhập ngay</button>
+                        <button onclick="importSingle(${globalIndex}, this)" class="btn-primary" style="padding: 0.4rem 1rem; font-size: 0.7rem; margin-top: 0.5rem; width: auto;">Nhập ngay</button>
                     </div>
                 `;
                 container.appendChild(item);
             });
             lucide.createIcons();
+            updateBulkUI();
         }
 
         async function importSingle(index, btn) {
@@ -788,7 +994,9 @@
             removeImage();
         }
 
-        function editBook(b) {
+        function editBook(id) {
+            const b = libraryBooks.find(x => x.id === id);
+            if (!b) return;
             switchTab('add');
             document.getElementById('book-id').value = b.id;
             document.getElementById('title').value = b.title;
@@ -802,7 +1010,9 @@
             if (b.image_url) { imgPreview.src = b.image_url; imgPreview.style.display = 'block'; placeholder.style.display = 'none'; removeBtn.style.display = 'flex'; }
         }
 
-        function viewDetails(b) {
+        function viewDetails(id) {
+            const b = libraryBooks.find(x => x.id === id);
+            if (!b) return;
             const content = document.getElementById('modal-content');
             content.innerHTML = `
                 <div style="display:flex; gap:2rem;">

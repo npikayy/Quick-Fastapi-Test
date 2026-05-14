@@ -5,11 +5,9 @@ class UserSchema(BaseModel):
     email: EmailStr
     password: str
 
-
 class UserLoginSchema(BaseModel):
     email: EmailStr 
     password: str 
-
 
 def ResponseModel(data, message):
     return {

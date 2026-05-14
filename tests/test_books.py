@@ -27,22 +27,26 @@ async def test_add_book(client, mock_db_collections):
     })
     
     assert response.status_code == 200
-    assert response.json()["title"] == "Test Book"
-    assert "id" in response.json()
+    assert response.json()["data"][0]["title"] == "Test Book"
+    assert "id" in response.json()["data"][0]
 
 @pytest.mark.asyncio
 async def test_get_books(client, mock_db_collections):
     _, mock_book_col = mock_db_collections
     
-    # Mock async iterator for find()
+    # Mock return value for find() - it should be an async iterator
     mock_books = [
         {"_id": ObjectId(), "title": "Book 1", "author": "A1", "published_year": 2020, "book_type": "physical"},
         {"_id": ObjectId(), "title": "Book 2", "author": "A2", "published_year": 2021, "book_type": "ebook"}
     ]
     
-    # Motor's find returns a cursor, which is an async iterator
-    mock_cursor = AsyncMock()
-    mock_cursor.__aiter__.return_value = mock_books
+    # To mock "async for x in collection.find()":
+    # 1. collection.find() must return an object
+    # 2. that object must have an __aiter__ method
+    # 3. __aiter__ must return an async iterator
+    mock_cursor = MagicMock()
+    mock_cursor.__aiter__ = MagicMock(return_value=AsyncMock())
+    mock_cursor.__aiter__.return_value.__anext__.side_effect = mock_books + [StopAsyncIteration]
     mock_book_col.find.return_value = mock_cursor
 
     response = await client.get("/api/books/")
@@ -71,13 +75,18 @@ async def test_update_book(client, mock_db_collections):
     
     assert response.status_code == 200
     assert response.json()["message"] == "Book updated successfully"
-    assert response.json()["data"]["title"] == "Updated Title"
+    assert response.json()["data"][0]["title"] == "Updated Title"
 
 @pytest.mark.asyncio
 async def test_delete_book(client, mock_db_collections):
     _, mock_book_col = mock_db_collections
     mock_id = str(ObjectId())
     
+    # Need to mock find_one because delete_book_from_db calls it first
+    mock_book_col.find_one.return_value = {
+        "_id": ObjectId(mock_id),
+        "image_url": None
+    }
     mock_book_col.delete_one.return_value = MagicMock(deleted_count=1)
 
     response = await client.delete(f"/api/books/{mock_id}")
